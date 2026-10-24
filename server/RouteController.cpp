@@ -1067,25 +1067,15 @@ int RouteController::modifyVirtualNetwork(unsigned netId, const char* interface,
 
 int RouteController::modifyDefaultNetwork(uint16_t action, const char* interface,
                                           Permission permission) {
+    (void)permission;
     uint32_t table = getRouteTableForInterface(interface, false /* local */);
     if (table == RT_TABLE_UNSPEC) {
         return -ESRCH;
     }
 
-    Fwmark fwmark;
-    Fwmark mask;
-
-    fwmark.netId = NETID_UNSET;
-    mask.netId = FWMARK_NET_ID_MASK;
-
-    // This default network rule does not consider allowed UIDs at all, so limit it to system perm.
-    permission = PERMISSION_SYSTEM;
-
-    fwmark.permission = permission;
-    mask.permission = permission;
-
-    return modifyIpRule(action, RULE_PRIORITY_DEFAULT_NETWORK, table, fwmark.intValue,
-                        mask.intValue, IIF_LOOPBACK, OIF_NONE, INVALID_UID, INVALID_UID);
+    // Allow all untagged and standard app traffic to use the default network
+    return modifyIpRule(action, RULE_PRIORITY_DEFAULT_NETWORK, table, MARK_UNSET,
+                        MARK_UNSET, IIF_LOOPBACK, OIF_NONE, INVALID_UID, INVALID_UID);
 }
 
 int RouteController::modifyTetheredNetwork(uint16_t action, const char* inputInterface,
