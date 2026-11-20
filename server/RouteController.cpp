@@ -1081,8 +1081,16 @@ int RouteController::modifyDefaultNetwork(uint16_t action, const char* interface
     fwmark.permission = permission;
     mask.permission = permission;
 
-    return modifyIpRule(action, RULE_PRIORITY_DEFAULT_NETWORK, table, fwmark.intValue,
-                        mask.intValue, IIF_LOOPBACK, OIF_NONE, INVALID_UID, INVALID_UID);
+    int ret = modifyIpRule(action, RULE_PRIORITY_DEFAULT_NETWORK, table, fwmark.intValue,
+                           mask.intValue, IIF_LOOPBACK, OIF_NONE, INVALID_UID, INVALID_UID);
+    if (ret) {
+        return ret;
+    }
+
+    // GSI fix: Ensure any app socket tagged with default netId without explicit-select bit
+    // routes cleanly to the default network table instead of hitting 32000 unreachable.
+    return modifyIpRule(action, RULE_PRIORITY_DEFAULT_NETWORK + 500, table, MARK_UNSET,
+                        MARK_UNSET, IIF_LOOPBACK, OIF_NONE, INVALID_UID, INVALID_UID);
 }
 
 int RouteController::modifyTetheredNetwork(uint16_t action, const char* inputInterface,
